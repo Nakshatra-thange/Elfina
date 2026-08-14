@@ -8,8 +8,17 @@
       "demo": "tsx src/demo.ts"
     },
     "devDependencies": {
-      "typescript": "^5.5.4",
+      "@types/express": "^5.0.6",
+      "@types/node": "^22.5.0",
+      "@types/pg": "^8.21.0",
       "tsx": "^4.16.2",
-      "@types/node": "^22.5.0"
+      "typescript": "^5.5.4"
+    },
+    "dependencies": {
+      "dotenv": "^17.4.2",
+      "express": "^5.2.1",
+      "ioredis": "^6.0.0",
+      "pg": "^8.23.0",
+      "zod": "^4.4.3"
     }
   }
