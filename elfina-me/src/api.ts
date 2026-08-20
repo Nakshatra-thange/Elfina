@@ -2,7 +2,13 @@ import express from "express";
 import { z } from "zod";
 import { PORT } from "./config.js";
 import { createMatchRequest, getMatchRequestResult, pool } from "./db.js";
-import { publishMatchRequestEvent, redis, STREAM_KEY, GROUP_NAME } from "./stream.js";
+import {
+  ensureConsumerGroup,
+  publishMatchRequestEvent,
+  redis,
+  STREAM_KEY,
+  GROUP_NAME,
+} from "./stream.js";
 
 const app = express();
 app.use(express.json());
@@ -19,19 +25,38 @@ app.post("/match-requests", async (req, res) => {
   }
 
   const { clientId } = parsed.data;
-  const matchRequestId = await createMatchRequest(clientId);
-  await publishMatchRequestEvent(matchRequestId, clientId);
-
-  res.status(202).json({ matchRequestId, status: "pending" });
+  try {
+    const matchRequestId = await createMatchRequest(clientId);
+    await publishMatchRequestEvent(matchRequestId, clientId);
+    res.status(202).json({ matchRequestId, status: "pending" });
+  } catch (err) {
+    const code = typeof err === "object" && err !== null && "code" in err ? String(err.code) : "";
+    if (code === "23503") {
+      res.status(404).json({ error: `unknown clientId ${clientId}` });
+      return;
+    }
+    console.error("failed to create match request:", err);
+    res.status(500).json({ error: "failed to create match request" });
+  }
 });
 
 app.get("/match-requests/:id", async (req, res) => {
-  const result = await getMatchRequestResult(req.params.id);
-  if (!result) {
-    res.status(404).json({ error: "not found" });
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  if (!id) {
+    res.status(400).json({ error: "missing match request id" });
     return;
   }
-  res.json(result);
+  try {
+    const result = await getMatchRequestResult(id);
+    if (!result) {
+      res.status(404).json({ error: "not found" });
+      return;
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("failed to load match request:", err);
+    res.status(500).json({ error: "failed to load match request" });
+  }
 });
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
@@ -121,4 +146,11 @@ poll();
 </body>
 </html>`;
 
-app.listen(PORT, () => console.log(`API listening on :${PORT}`));
+ensureConsumerGroup()
+  .then(() => {
+    app.listen(PORT, () => console.log(`API listening on :${PORT}`));
+  })
+  .catch((err) => {
+    console.error("failed to start API:", err);
+    process.exit(1);
+  });

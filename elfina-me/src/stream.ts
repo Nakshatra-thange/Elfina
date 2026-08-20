@@ -9,7 +9,10 @@ export const GROUP_NAME = "match-workers";
 /** Creates the consumer group if it doesn't exist yet. Safe to call on every worker/API boot. */
 export async function ensureConsumerGroup(): Promise<void> {
   try {
-    await redis.xgroup("CREATE", STREAM_KEY, GROUP_NAME, "$", "MKSTREAM");
+    // Start from 0 so messages published before the first worker boots
+    // (e.g. API started first) are still delivered. BUSYGROUP means the
+    // group already exists and this is a no-op.
+    await redis.xgroup("CREATE", STREAM_KEY, GROUP_NAME, "0", "MKSTREAM");
   } catch (err) {
     if (err instanceof Error && err.message.includes("BUSYGROUP")) {
       return; // group already exists — fine

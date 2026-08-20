@@ -1,4 +1,8 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+loadEnv({ path: join(dirname(fileURLToPath(import.meta.url)), "..", ".env") });
 
 export const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://elfina:elfina@localhost:5432/elfina_dev";

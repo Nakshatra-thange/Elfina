@@ -2,7 +2,9 @@ import { pool } from "./db.js";
 
 async function seed(): Promise<void> {
   const clientRes = await pool.query(
-    `insert into clients (full_name, whatsapp_number, email) values ($1, $2, $3) returning id`,
+    `insert into clients (full_name, whatsapp_number, email) values ($1, $2, $3)
+     on conflict (whatsapp_number) do update set full_name = excluded.full_name, email = excluded.email
+     returning id`,
     ["Seed Client", "+919876500001", "seed.client@example.com"]
   );
   const clientId: string = clientRes.rows[0].id;
@@ -10,7 +12,16 @@ async function seed(): Promise<void> {
   await pool.query(
     `insert into client_preferences
        (client_id, concerns, preferred_gender, preferred_languages, budget_min_inr, budget_max_inr, availability, values_and_style, deal_breakers)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     on conflict (client_id) do update set
+       concerns = excluded.concerns,
+       preferred_gender = excluded.preferred_gender,
+       preferred_languages = excluded.preferred_languages,
+       budget_min_inr = excluded.budget_min_inr,
+       budget_max_inr = excluded.budget_max_inr,
+       availability = excluded.availability,
+       values_and_style = excluded.values_and_style,
+       deal_breakers = excluded.deal_breakers`,
     [
       clientId,
       ["anxiety", "burnout"],
@@ -51,7 +62,10 @@ async function seed(): Promise<void> {
 
   for (const t of therapistSeeds) {
     const therapistRes = await pool.query(
-      `insert into therapists (full_name, email, screening_status, is_active) values ($1, $2, 'approved', true) returning id`,
+      `insert into therapists (full_name, email, screening_status, is_active)
+       values ($1, $2, 'approved', true)
+       on conflict (email) do update set full_name = excluded.full_name, screening_status = 'approved', is_active = true
+       returning id`,
       [t.name, t.email]
     );
     const therapistId: string = therapistRes.rows[0].id;
@@ -59,7 +73,15 @@ async function seed(): Promise<void> {
     await pool.query(
       `insert into therapist_profiles
          (therapist_id, specialties, modalities, gender, languages, session_rate_inr, availability, values_and_style)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8)
+       on conflict (therapist_id) do update set
+         specialties = excluded.specialties,
+         modalities = excluded.modalities,
+         gender = excluded.gender,
+         languages = excluded.languages,
+         session_rate_inr = excluded.session_rate_inr,
+         availability = excluded.availability,
+         values_and_style = excluded.values_and_style`,
       [
         therapistId,
         t.specialties,

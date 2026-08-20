@@ -5,7 +5,11 @@
     "type": "module",
     "scripts": {
       "build": "tsc --noEmit",
-      "demo": "tsx src/demo.ts"
+      "demo": "tsx src/demo.ts",
+      "seed": "tsx src/seed.ts",
+      "seed:load": "tsx src/seedLoad.ts",
+      "start:api": "tsx src/api.ts",
+      "start:worker": "tsx src/worker.ts"
     },
     "devDependencies": {
       "@types/express": "^5.0.6",
